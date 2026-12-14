@@ -20,7 +20,11 @@ This fork carries a small frontend-only patch on top of upstream
 
 `.github/workflows/build-custom-release.yml`:
 
-1. Polls upstream release tags (or runs on `workflow_dispatch`).
+1. Polls upstream release tags daily at 03:15 UTC (11:15 CST) or runs on `workflow_dispatch`.
+   GitHub can disable scheduled workflows in public repositories after 60 days
+   without repository activity. Each upstream release merge adds a commit and
+   keeps the repository active; after a long gap, run `workflow_dispatch` (and
+   make a commit if needed) or use an external cron to dispatch it.
 2. Merges the new upstream release tag into this fork's `main` (fails on conflict).
 3. Runs the CC-Switch import / KeysView frontend tests.
 4. Builds `linux/amd64` and pushes:
