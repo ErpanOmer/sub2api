@@ -106,6 +106,14 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm test:run src/utils/__tests__/ccswitchImport.spec.ts src/views/user/__tests__/KeysView.spec.ts
 
+      - name: Compute image repository
+        if: steps.check.outputs.existing == 'false'
+        id: image
+        shell: bash
+        run: |
+          OWNER_LOWER=$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          echo "repo=ghcr.io/${OWNER_LOWER}/sub2api" >> "$GITHUB_OUTPUT"
+
       - name: Login to GHCR
         if: steps.check.outputs.existing == 'false'
         uses: docker/login-action@v3
@@ -126,8 +134,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/sub2api:${{ steps.version.outputs.version }}-ccs
-            ghcr.io/${{ github.repository_owner }}/sub2api:custom
+            ${{ steps.image.outputs.repo }}:${{ steps.version.outputs.version }}-ccs
+            ${{ steps.image.outputs.repo }}:custom
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
             COMMIT=${{ steps.version.outputs.upstream_commit }}
