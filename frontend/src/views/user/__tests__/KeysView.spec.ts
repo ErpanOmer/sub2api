@@ -301,6 +301,39 @@ describe('user KeysView column settings', () => {
   })
 
   it.each([
+    { platform: 'composite', app: 'codex', model: 'gpt-6.1-sol' },
+    { platform: 'opencode_go', app: 'codex', model: 'glm-5.3' }
+  ])('imports a $platform key to CC Switch as Codex without a dialog', async ({ platform, app, model }) => {
+    listKeys.mockResolvedValueOnce({
+      items: [{ ...createApiKey(), group_id: 1, group: { id: 1, name: 'Test group', platform } }],
+      total: 1,
+      page: 1,
+      page_size: 20,
+      pages: 1,
+    })
+    const wrapper = await mountView()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+
+    try {
+      const importButton = getButtonByText(wrapper, 'keys.importToCcSwitch')
+      await importButton.trigger('click')
+
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(open).toHaveBeenCalledWith(expect.stringMatching(/^ccswitch:\/\/v1\/import\?/), '_self')
+      const params = new URL(open.mock.calls[0][0] as string).searchParams
+      expect(params.get('app')).toBe(app)
+      expect(params.get('model')).toBe(model)
+      const { config } = JSON.parse(atob(params.get('config') || '')) as { config: string }
+      expect(config).toContain(`model_catalog_url = "${window.location.origin}/models?format=codex"`)
+      expect(config).toContain('supports_websockets = false')
+    } finally {
+      open.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
     { platform: 'openai', choice: 'codexHttp', app: 'codex', webSocket: false },
     { platform: 'openai', choice: 'codexWebSocket', app: 'codex', webSocket: true },
     { platform: 'antigravity', choice: 'geminiCli', app: 'gemini', webSocket: undefined },

@@ -1,0 +1,45 @@
+# Custom fork notes
+
+This fork carries a small frontend-only patch on top of upstream
+[`Wei-Shaw/sub2api`](https://github.com/Wei-Shaw/sub2api):
+
+- CC-Switch import (`导入到 CCS`) maps:
+  - `openai` / `composite` / `opencode_go` -> Codex (`app=codex`)
+  - `anthropic` -> Claude
+  - `gemini` -> Gemini
+  - `grok` -> Grok Build
+  - `antigravity` -> existing behavior
+- Codex import config includes:
+  - `model_catalog_url = "<baseUrl>/models?format=codex"`
+  - `supports_websockets = false` for `composite` / `opencode_go` (direct Codex HTTP)
+- Default Codex model:
+  - `composite` / `openai`: `gpt-6.1-sol`
+  - `opencode_go`: `glm-5.3`
+
+## Image publishing
+
+`.github/workflows/build-custom-release.yml`:
+
+1. Polls upstream release tags (or runs on `workflow_dispatch`).
+2. Merges the new upstream release tag into this fork's `main` (fails on conflict).
+3. Runs the CC-Switch import / KeysView frontend tests.
+4. Builds `linux/amd64` and pushes:
+   - `ghcr.io/erpanomer/sub2api:<version>-ccs`
+   - `ghcr.io/erpanomer/sub2api:custom`
+5. Pushes the merged `main` and tag `v<version>-ccs`.
+
+If a merge conflict occurs, the workflow fails before publishing and the
+production server keeps the previous image. Resolve the conflict locally by
+merging the upstream tag into `main`, rerun the tests, push, and dispatch the
+workflow again.
+
+## Server upgrade
+
+Use the tagged image and keep the upstream version label (e.g. `0.2.29`):
+
+```yaml
+image: ghcr.io/erpanomer/sub2api:0.2.29-ccs
+```
+
+Build/pull the new image before the maintenance window, then follow the normal
+backup / stop / final dump / start / post-check procedure.

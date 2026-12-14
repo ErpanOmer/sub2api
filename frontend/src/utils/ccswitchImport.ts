@@ -2,6 +2,7 @@ import type { GroupPlatform } from '@/types'
 import { buildCodexApiKeyAuthConfig } from '@/utils/codexAuthConfig'
 
 export const OPENAI_CC_SWITCH_CODEX_MODEL = 'gpt-6.1-sol'
+export const OPENCODE_CC_SWITCH_CODEX_MODEL = 'glm-5.3'
 export const GROK_CC_SWITCH_MODEL = 'grok-4.5'
 
 export type CcSwitchClientType = 'claude' | 'gemini' | 'codex-http' | 'codex-websocket'
@@ -55,24 +56,34 @@ function withoutTrailingSlashes(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, '')
 }
 
+function codexModelCatalogUrl(baseUrl: string): string {
+  return `${withoutTrailingSlashes(baseUrl)}/models?format=codex`
+}
+
 export function resolveCcSwitchImportConfig(
   platform: GroupPlatform | undefined | null,
   clientType: CcSwitchClientType,
   baseUrl: string
 ): CcSwitchImportConfig {
-  switch (platform || 'anthropic') {
+  const normalizedPlatform = platform || 'anthropic'
+
+  switch (normalizedPlatform) {
     case 'antigravity':
       return {
         app: clientType === 'gemini' ? 'gemini' : 'claude',
         endpoint: `${baseUrl.replace(/\/+$/, '')}/antigravity`
       }
     case 'openai':
+    case 'composite':
+    case 'opencode_go':
       return {
         app: 'codex',
         // CC Switch's Codex provider appends the OpenAI-compatible path itself.
         // Passing /v1 here can make the client request /v1/v1/....
         endpoint: withoutTrailingSlashes(baseUrl),
-        model: OPENAI_CC_SWITCH_CODEX_MODEL
+        model: normalizedPlatform === 'opencode_go'
+          ? OPENCODE_CC_SWITCH_CODEX_MODEL
+          : OPENAI_CC_SWITCH_CODEX_MODEL
       }
     case 'gemini':
       return {
@@ -125,6 +136,7 @@ web_search = "live"
 [model_providers.sub2api]
 name = "Sub2API"
 base_url = ${JSON.stringify(config.endpoint)}
+model_catalog_url = ${JSON.stringify(codexModelCatalogUrl(config.endpoint))}
 wire_api = "responses"
 ${transport}${buildCodexApiKeyAuthConfig(input.apiKey)}
 `

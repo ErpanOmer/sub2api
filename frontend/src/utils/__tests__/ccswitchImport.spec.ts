@@ -3,6 +3,7 @@ import {
   CC_SWITCH_USAGE_SCRIPT,
   GROK_CC_SWITCH_MODEL,
   OPENAI_CC_SWITCH_CODEX_MODEL,
+  OPENCODE_CC_SWITCH_CODEX_MODEL,
   buildCcSwitchImportDeeplink
 } from '@/utils/ccswitchImport'
 import type { GroupPlatform } from '@/types'
@@ -15,6 +16,10 @@ function paramsFromDeeplink(deeplink: string): URLSearchParams {
 describe('ccswitchImport utils', () => {
   it('defaults OpenAI CC Switch imports to the current Codex model', () => {
     expect(OPENAI_CC_SWITCH_CODEX_MODEL).toBe('gpt-6.1-sol')
+  })
+
+  it('defaults OpenCode CC Switch imports to the current Codex model', () => {
+    expect(OPENCODE_CC_SWITCH_CODEX_MODEL).toBe('glm-5.3')
   })
 
   it('defaults Grok Build imports to the current Grok model', () => {
@@ -51,6 +56,7 @@ describe('ccswitchImport utils', () => {
     const payload = JSON.parse(atob(params.get('config') || '')) as { config: string }
     expect(params.get('configFormat')).toBe('json')
     expect(payload.config).toContain(`base_url = "${endpoint}"`)
+    expect(payload.config).toContain(`model_catalog_url = "${endpoint}/models?format=codex"`)
     expect(payload.config).toContain(`model = "${OPENAI_CC_SWITCH_CODEX_MODEL}"`)
     expect(payload.config.split('[model_providers.')[0]).toContain('web_search = "live"')
     expect(payload.config).toContain('requires_openai_auth = false')
@@ -58,6 +64,33 @@ describe('ccswitchImport utils', () => {
     expect(payload.config).toContain('experimental_bearer_token = "sk-test"')
     expect(payload.config).toContain('"x-openai-actor-authorization" = "local-image-extension"')
     // Global feature choices are preserved by CC Switch, not imported per provider.
+    expect(payload.config).not.toContain('[features]')
+  })
+
+  it.each([
+    { platform: 'composite' as GroupPlatform, model: OPENAI_CC_SWITCH_CODEX_MODEL },
+    { platform: 'opencode_go' as GroupPlatform, model: OPENCODE_CC_SWITCH_CODEX_MODEL }
+  ])('imports $platform through Codex with the remote model catalog', ({ platform, model }) => {
+    const params = paramsFromDeeplink(
+      buildCcSwitchImportDeeplink({
+        ...baseInput,
+        platform,
+        clientType: 'codex-http'
+      })
+    )
+
+    expect(params.get('resource')).toBe('provider')
+    expect(params.get('app')).toBe('codex')
+    expect(params.get('endpoint')).toBe(baseInput.baseUrl)
+    expect(params.get('model')).toBe(model)
+    expect(params.has('config')).toBe(true)
+
+    const payload = JSON.parse(atob(params.get('config') || '')) as { config: string }
+    expect(payload.config).toContain(`base_url = "${baseInput.baseUrl}"`)
+    expect(payload.config).toContain(`model = "${model}"`)
+    expect(payload.config).toContain(`model_catalog_url = "${baseInput.baseUrl}/models?format=codex"`)
+    expect(payload.config).toContain('supports_websockets = false')
+    expect(payload.config).toContain('requires_openai_auth = false')
     expect(payload.config).not.toContain('[features]')
   })
 

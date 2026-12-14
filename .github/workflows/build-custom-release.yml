@@ -1,0 +1,150 @@
+name: Build custom sub2api image
+
+on:
+  schedule:
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Upstream release tag, e.g. v0.2.29 (empty = latest stable)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+  issues: write
+
+concurrency:
+  group: build-custom-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout custom main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream tags
+        run: |
+          git remote add upstream https://github.com/Wei-Shaw/sub2api.git
+          git fetch upstream --tags --force
+
+      - name: Resolve target version
+        id: version
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$REQUESTED_VERSION" ]; then
+            TAG="$REQUESTED_VERSION"
+            [[ "$TAG" == v* ]] || TAG="v${TAG}"
+          else
+            TAG=$(git ls-remote --tags --refs upstream 'v*' \
+              | awk '{print $2}' | sed 's#refs/tags/##' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+              | sort -V | tail -1)
+          fi
+          if [ -z "$TAG" ] || ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "Upstream tag not found: $TAG" >&2
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          UPSTREAM_COMMIT=$(git rev-parse "$TAG^{commit}")
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "upstream_commit=$UPSTREAM_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "Target: $TAG (version $VERSION, commit $UPSTREAM_COMMIT)"
+
+      - name: Check whether custom tag already exists
+        id: check
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}-ccs" >/dev/null 2>&1; then
+            echo "existing=true" >> "$GITHUB_OUTPUT"
+            echo "Custom tag v${VERSION}-ccs already exists; skipping build."
+          else
+            echo "existing=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream release tag into custom main
+        if: steps.check.outputs.existing == 'false'
+        shell: bash
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git merge-base --is-ancestor "$TAG" HEAD; then
+            echo "Upstream $TAG is already contained in main; keeping current tree."
+          else
+            git merge --no-ff --no-edit "$TAG"
+          fi
+
+      - name: Setup Node
+        if: steps.check.outputs.existing == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Test frontend patch
+        if: steps.check.outputs.existing == 'false'
+        working-directory: frontend
+        run: |
+          corepack enable
+          corepack prepare pnpm@9 --activate
+          pnpm install --frozen-lockfile
+          pnpm test:run src/utils/__tests__/ccswitchImport.spec.ts src/views/user/__tests__/KeysView.spec.ts
+
+      - name: Login to GHCR
+        if: steps.check.outputs.existing == 'false'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        if: steps.check.outputs.existing == 'false'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push custom image
+        if: steps.check.outputs.existing == 'false'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/sub2api:${{ steps.version.outputs.version }}-ccs
+            ghcr.io/${{ github.repository_owner }}/sub2api:custom
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
+            COMMIT=${{ steps.version.outputs.upstream_commit }}
+            GOPROXY=https://proxy.golang.org,direct
+            GOSUMDB=sum.golang.org
+            NPM_CONFIG_REGISTRY=https://registry.npmjs.org
+          labels: |
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Push custom main and release tag
+        if: steps.check.outputs.existing == 'false'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git push origin main
+          git tag -a "v${VERSION}-ccs" -m "Custom sub2api v${VERSION}-ccs (upstream v${VERSION})"
+          git push origin "refs/tags/v${VERSION}-ccs"

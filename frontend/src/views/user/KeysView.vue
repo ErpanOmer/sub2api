@@ -2039,6 +2039,11 @@ const importToCcswitch = (row: ApiKey) => {
     return
   }
 
+  if (platform === 'composite' || platform === 'opencode_go') {
+    executeCcsImport(row, 'codex-http')
+    return
+  }
+
   executeCcsImport(row, platform === 'gemini' ? 'gemini' : 'claude')
 }
 
