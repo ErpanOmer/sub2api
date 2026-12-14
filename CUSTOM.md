@@ -23,8 +23,11 @@ This fork carries a small frontend-only patch on top of upstream
 1. Polls upstream release tags daily at 03:15 UTC (11:15 CST) or runs on `workflow_dispatch`.
    GitHub can disable scheduled workflows in public repositories after 60 days
    without repository activity. Each upstream release merge adds a commit and
-   keeps the repository active; after a long gap, run `workflow_dispatch` (and
-   make a commit if needed) or use an external cron to dispatch it.
+   keeps the repository active; in addition, the `keepalive` job refreshes
+   `.github/custom-heartbeat.txt` whenever it is older than 30 days, which keeps
+   the repository active even when upstream has no new release for a long time.
+   If the schedule ever gets disabled anyway, run `workflow_dispatch` manually;
+   an external cron calling the GitHub dispatch API is the fallback.
 2. Merges the new upstream release tag into this fork's `main` (fails on conflict).
 3. Runs the CC-Switch import / KeysView frontend tests.
 4. Builds `linux/amd64` and pushes:
