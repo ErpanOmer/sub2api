@@ -132,6 +132,8 @@ export function buildCcSwitchImportDeeplink(input: CcSwitchImportDeeplinkInput):
       : ''
     const codexConfig = `model_provider = "sub2api"
 model = ${JSON.stringify(config.model)}
+model_context_window = 1000000
+model_auto_compact_token_limit = 900000
 web_search = "live"
 
 [model_providers.sub2api]

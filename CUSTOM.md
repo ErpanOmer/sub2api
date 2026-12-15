@@ -10,6 +10,8 @@ This fork carries a small frontend-only patch on top of upstream
   - `grok` -> Grok Build
   - `antigravity` -> existing behavior
 - Codex import config includes:
+  - `model_context_window = 1000000`
+  - `model_auto_compact_token_limit = 900000`
   - `model_catalog_url = "<baseUrl>/models?format=codex"`
   - `[features] api_key_model_discovery = true`
   - `supports_websockets = false` for `composite` / `opencode_go` (direct Codex HTTP)

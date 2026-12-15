@@ -58,6 +58,8 @@ describe('ccswitchImport utils', () => {
     expect(payload.config).toContain(`base_url = "${endpoint}"`)
     expect(payload.config).toContain(`model_catalog_url = "${endpoint}/models?format=codex"`)
     expect(payload.config).toContain(`model = "${OPENAI_CC_SWITCH_CODEX_MODEL}"`)
+    expect(payload.config).toContain('model_context_window = 1000000')
+    expect(payload.config).toContain('model_auto_compact_token_limit = 900000')
     expect(payload.config.split('[model_providers.')[0]).toContain('web_search = "live"')
     expect(payload.config).toContain('requires_openai_auth = false')
     expect(payload.config).not.toContain('supports_websockets')
@@ -87,6 +89,8 @@ describe('ccswitchImport utils', () => {
     const payload = JSON.parse(atob(params.get('config') || '')) as { config: string }
     expect(payload.config).toContain(`base_url = "${baseInput.baseUrl}"`)
     expect(payload.config).toContain(`model = "${model}"`)
+    expect(payload.config).toContain('model_context_window = 1000000')
+    expect(payload.config).toContain('model_auto_compact_token_limit = 900000')
     expect(payload.config).toContain(`model_catalog_url = "${baseInput.baseUrl}/models?format=codex"`)
     expect(payload.config).toContain('supports_websockets = false')
     expect(payload.config).toContain('requires_openai_auth = false')
