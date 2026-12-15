@@ -302,7 +302,7 @@ describe('user KeysView column settings', () => {
 
   it.each([
     { platform: 'composite', app: 'codex', model: 'gpt-6.1-sol' },
-    { platform: 'opencode_go', app: 'codex', model: 'glm-5.3' }
+    { platform: 'opencode_go', app: 'codex', model: 'deepseek-v4.1-flash' }
   ])('imports a $platform key to CC Switch as Codex without a dialog', async ({ platform, app, model }) => {
     listKeys.mockResolvedValueOnce({
       items: [{ ...createApiKey(), group_id: 1, group: { id: 1, name: 'Test group', platform } }],

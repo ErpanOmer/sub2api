@@ -11,10 +11,11 @@ This fork carries a small frontend-only patch on top of upstream
   - `antigravity` -> existing behavior
 - Codex import config includes:
   - `model_catalog_url = "<baseUrl>/models?format=codex"`
+  - `[features] api_key_model_discovery = true`
   - `supports_websockets = false` for `composite` / `opencode_go` (direct Codex HTTP)
 - Default Codex model:
   - `composite` / `openai`: `gpt-6.1-sol`
-  - `opencode_go`: `glm-5.3`
+  - `opencode_go`: `deepseek-v4.1-flash`
 
 ## Image publishing
 

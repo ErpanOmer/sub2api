@@ -19,7 +19,7 @@ describe('ccswitchImport utils', () => {
   })
 
   it('defaults OpenCode CC Switch imports to the current Codex model', () => {
-    expect(OPENCODE_CC_SWITCH_CODEX_MODEL).toBe('glm-5.3')
+    expect(OPENCODE_CC_SWITCH_CODEX_MODEL).toBe('deepseek-v4.1-flash')
   })
 
   it('defaults Grok Build imports to the current Grok model', () => {
@@ -63,8 +63,7 @@ describe('ccswitchImport utils', () => {
     expect(payload.config).not.toContain('supports_websockets')
     expect(payload.config).toContain('experimental_bearer_token = "sk-test"')
     expect(payload.config).toContain('"x-openai-actor-authorization" = "local-image-extension"')
-    // Global feature choices are preserved by CC Switch, not imported per provider.
-    expect(payload.config).not.toContain('[features]')
+    expect(payload.config).toContain('[features]\napi_key_model_discovery = true')
   })
 
   it.each([
@@ -91,7 +90,7 @@ describe('ccswitchImport utils', () => {
     expect(payload.config).toContain(`model_catalog_url = "${baseInput.baseUrl}/models?format=codex"`)
     expect(payload.config).toContain('supports_websockets = false')
     expect(payload.config).toContain('requires_openai_auth = false')
-    expect(payload.config).not.toContain('[features]')
+    expect(payload.config).toContain('[features]\napi_key_model_discovery = true')
   })
 
   it('encodes embedded Codex configuration as UTF-8 and escapes TOML strings', () => {

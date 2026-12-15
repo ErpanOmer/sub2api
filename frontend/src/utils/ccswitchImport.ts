@@ -2,7 +2,7 @@ import type { GroupPlatform } from '@/types'
 import { buildCodexApiKeyAuthConfig } from '@/utils/codexAuthConfig'
 
 export const OPENAI_CC_SWITCH_CODEX_MODEL = 'gpt-6.1-sol'
-export const OPENCODE_CC_SWITCH_CODEX_MODEL = 'glm-5.3'
+export const OPENCODE_CC_SWITCH_CODEX_MODEL = 'deepseek-v4.1-flash'
 export const GROK_CC_SWITCH_MODEL = 'grok-4.5'
 
 export type CcSwitchClientType = 'claude' | 'gemini' | 'codex-http' | 'codex-websocket'
@@ -125,7 +125,8 @@ export function buildCcSwitchImportDeeplink(input: CcSwitchImportDeeplinkInput):
 
   if (config.app === 'codex') {
     // CC Switch's embedded-config import preserves provider auth and headers.
-    // It deliberately leaves global [features] settings to the user.
+    // API-key custom providers need model discovery enabled to load the remote
+    // model catalog, so emit [features] explicitly.
     const transport = input.clientType === 'codex-http' || input.clientType === 'codex-websocket'
       ? `supports_websockets = ${input.clientType === 'codex-websocket'}\n`
       : ''
@@ -139,6 +140,9 @@ base_url = ${JSON.stringify(config.endpoint)}
 model_catalog_url = ${JSON.stringify(codexModelCatalogUrl(config.endpoint))}
 wire_api = "responses"
 ${transport}${buildCodexApiKeyAuthConfig(input.apiKey)}
+
+[features]
+api_key_model_discovery = true
 `
     const payload = JSON.stringify({ config: codexConfig })
     const bytes = new TextEncoder().encode(payload)

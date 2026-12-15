@@ -9,6 +9,10 @@ on:
         description: 'Upstream release tag, e.g. v0.2.29 (empty = latest stable)'
         required: false
         type: string
+      revision:
+        description: 'Optional custom revision suffix, e.g. 2 -> image 0.2.29-ccs2'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -45,6 +49,7 @@ jobs:
         shell: bash
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
+          REQUESTED_REVISION: ${{ inputs.revision }}
         run: |
           if [ -n "$REQUESTED_VERSION" ]; then
             TAG="$REQUESTED_VERSION"
@@ -60,21 +65,26 @@ jobs:
             exit 1
           fi
           VERSION="${TAG#v}"
+          REVISION=$(printf '%s' "$REQUESTED_REVISION" | tr -cd 'A-Za-z0-9._-')
+          IMAGE_TAG="${VERSION}-ccs${REVISION}"
+          GIT_TAG="v${IMAGE_TAG}"
           UPSTREAM_COMMIT=$(git rev-parse "$TAG^{commit}")
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "git_tag=$GIT_TAG" >> "$GITHUB_OUTPUT"
           echo "upstream_commit=$UPSTREAM_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "Target: $TAG (version $VERSION, commit $UPSTREAM_COMMIT)"
+          echo "Target: $TAG (version $VERSION, image $IMAGE_TAG, commit $UPSTREAM_COMMIT)"
 
       - name: Check whether custom tag already exists
         id: check
         shell: bash
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          GIT_TAG: ${{ steps.version.outputs.git_tag }}
         run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}-ccs" >/dev/null 2>&1; then
+          if git ls-remote --exit-code --tags origin "refs/tags/${GIT_TAG}" >/dev/null 2>&1; then
             echo "existing=true" >> "$GITHUB_OUTPUT"
-            echo "Custom tag v${VERSION}-ccs already exists; skipping build."
+            echo "Custom tag ${GIT_TAG} already exists; skipping build."
           else
             echo "existing=false" >> "$GITHUB_OUTPUT"
           fi
@@ -134,7 +144,7 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ steps.image.outputs.repo }}:${{ steps.version.outputs.version }}-ccs
+            ${{ steps.image.outputs.repo }}:${{ steps.version.outputs.image_tag }}
             ${{ steps.image.outputs.repo }}:custom
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
@@ -152,10 +162,12 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          IMAGE_TAG: ${{ steps.version.outputs.image_tag }}
+          GIT_TAG: ${{ steps.version.outputs.git_tag }}
         run: |
           git push origin main
-          git tag -a "v${VERSION}-ccs" -m "Custom sub2api v${VERSION}-ccs (upstream v${VERSION})"
-          git push origin "refs/tags/v${VERSION}-ccs"
+          git tag -a "${GIT_TAG}" -m "Custom sub2api ${IMAGE_TAG} (upstream v${VERSION})"
+          git push origin "refs/tags/${GIT_TAG}"
 
   keepalive:
     needs: build
