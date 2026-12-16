@@ -9,7 +9,8 @@ This fork carries a small frontend-only patch on top of upstream
   - `gemini` -> Gemini
   - `grok` -> Grok Build
   - `antigravity` -> existing behavior
-- Codex import config includes:
+- `openai` keeps the official sub2api export template (no custom catalog/context/features additions).
+- `composite` / `opencode_go` Codex import config includes:
   - `model_context_window = 1000000`
   - `model_auto_compact_token_limit = 900000`
   - `model_catalog_url = "<baseUrl>/models?format=codex"`

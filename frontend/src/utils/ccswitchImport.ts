@@ -125,12 +125,14 @@ export function buildCcSwitchImportDeeplink(input: CcSwitchImportDeeplinkInput):
 
   if (config.app === 'codex') {
     // CC Switch's embedded-config import preserves provider auth and headers.
-    // API-key custom providers need model discovery enabled to load the remote
-    // model catalog, so emit [features] explicitly.
+    // OpenAI keeps the official template; Composite / OpenCode carry the local
+    // remote-catalog, context-window, and model-discovery enhancements.
     const transport = input.clientType === 'codex-http' || input.clientType === 'codex-websocket'
       ? `supports_websockets = ${input.clientType === 'codex-websocket'}\n`
       : ''
-    const codexConfig = `model_provider = "sub2api"
+    const isPatchedCodexImport = input.platform === 'composite' || input.platform === 'opencode_go'
+    const codexConfig = isPatchedCodexImport
+      ? `model_provider = "sub2api"
 model = ${JSON.stringify(config.model)}
 model_context_window = 1000000
 model_auto_compact_token_limit = 900000
@@ -145,6 +147,16 @@ ${transport}${buildCodexApiKeyAuthConfig(input.apiKey)}
 
 [features]
 api_key_model_discovery = true
+`
+      : `model_provider = "sub2api"
+model = ${JSON.stringify(config.model)}
+web_search = "live"
+
+[model_providers.sub2api]
+name = "Sub2API"
+base_url = ${JSON.stringify(config.endpoint)}
+wire_api = "responses"
+${transport}${buildCodexApiKeyAuthConfig(input.apiKey)}
 `
     const payload = JSON.stringify({ config: codexConfig })
     const bytes = new TextEncoder().encode(payload)

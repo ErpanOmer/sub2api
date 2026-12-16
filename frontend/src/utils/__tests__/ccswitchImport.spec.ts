@@ -56,16 +56,17 @@ describe('ccswitchImport utils', () => {
     const payload = JSON.parse(atob(params.get('config') || '')) as { config: string }
     expect(params.get('configFormat')).toBe('json')
     expect(payload.config).toContain(`base_url = "${endpoint}"`)
-    expect(payload.config).toContain(`model_catalog_url = "${endpoint}/models?format=codex"`)
     expect(payload.config).toContain(`model = "${OPENAI_CC_SWITCH_CODEX_MODEL}"`)
-    expect(payload.config).toContain('model_context_window = 1000000')
-    expect(payload.config).toContain('model_auto_compact_token_limit = 900000')
     expect(payload.config.split('[model_providers.')[0]).toContain('web_search = "live"')
     expect(payload.config).toContain('requires_openai_auth = false')
     expect(payload.config).not.toContain('supports_websockets')
     expect(payload.config).toContain('experimental_bearer_token = "sk-test"')
     expect(payload.config).toContain('"x-openai-actor-authorization" = "local-image-extension"')
-    expect(payload.config).toContain('[features]\napi_key_model_discovery = true')
+    // OpenAI keeps the official export template.
+    expect(payload.config).not.toContain('model_catalog_url')
+    expect(payload.config).not.toContain('model_context_window')
+    expect(payload.config).not.toContain('model_auto_compact_token_limit')
+    expect(payload.config).not.toContain('[features]')
   })
 
   it.each([
