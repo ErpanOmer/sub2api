@@ -65,25 +65,25 @@ export function resolveCcSwitchImportConfig(
   clientType: CcSwitchClientType,
   baseUrl: string
 ): CcSwitchImportConfig {
-  const normalizedPlatform = platform || 'anthropic'
-
-  switch (normalizedPlatform) {
+  switch (platform || 'anthropic') {
     case 'antigravity':
       return {
         app: clientType === 'gemini' ? 'gemini' : 'claude',
         endpoint: `${baseUrl.replace(/\/+$/, '')}/antigravity`
       }
     case 'openai':
-    case 'composite':
-    case 'opencode_go':
       return {
         app: 'codex',
         // CC Switch's Codex provider appends the OpenAI-compatible path itself.
         // Passing /v1 here can make the client request /v1/v1/....
         endpoint: withoutTrailingSlashes(baseUrl),
-        model: normalizedPlatform === 'opencode_go'
-          ? OPENCODE_CC_SWITCH_CODEX_MODEL
-          : OPENAI_CC_SWITCH_CODEX_MODEL
+        model: OPENAI_CC_SWITCH_CODEX_MODEL
+      }
+    case 'opencode_go':
+      return {
+        app: 'codex',
+        endpoint: withoutTrailingSlashes(baseUrl),
+        model: OPENCODE_CC_SWITCH_CODEX_MODEL
       }
     case 'composite':
       // Composite keys serve /v1/messages, /v1/responses and /v1beta, so the

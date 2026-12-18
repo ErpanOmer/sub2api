@@ -3,19 +3,16 @@
 This fork carries a small frontend-only patch on top of upstream
 [`Wei-Shaw/sub2api`](https://github.com/Wei-Shaw/sub2api):
 
-- CC-Switch import (`导入到 CCS`) maps:
-  - `openai` / `composite` / `opencode_go` -> Codex (`app=codex`)
-  - `anthropic` -> Claude
-  - `gemini` -> Gemini
-  - `grok` -> Grok Build
-  - `antigravity` -> existing behavior
-- `openai` keeps the official sub2api export template (no custom catalog/context/features additions).
-- `composite` / `opencode_go` Codex import config includes:
+- Follows upstream v0.2.30 CC-Switch import behavior as the baseline:
+  - `openai` -> Codex (official export template, no custom catalog/context/features additions).
+  - `composite` -> official client-selection dialog (Claude Code / Codex HTTP / Gemini CLI).
+  - `opencode_go` -> direct Codex HTTP import by default.
+  - `anthropic` -> Claude, `gemini` -> Gemini, `grok` -> Grok Build, `antigravity` -> existing behavior.
+- Composite / OpenCode imports that resolve to `app=codex` add the local customizations:
   - `model_context_window = 1000000`
   - `model_auto_compact_token_limit = 900000`
   - `model_catalog_url = "<baseUrl>/models?format=codex"`
   - `[features] api_key_model_discovery = true`
-  - `supports_websockets = false` for `composite` / `opencode_go` (direct Codex HTTP)
 - Default Codex model:
   - `composite` / `openai`: `gpt-6.1-sol`
   - `opencode_go`: `deepseek-v4.1-flash`
